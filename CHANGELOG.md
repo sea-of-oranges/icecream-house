@@ -1,5 +1,12 @@
 # Changelog
 
+## Version 1.9 — December 13, 2026
+
+**Study Drawing Tools & Grade Chart**
+- Study: Open a drawing-tools sidebar when starting doodling, with pen, highlighter, eraser, and straight-line tools.
+- Study: Save separate size and opacity preferences for each tool, or reset the selected tool to its suggested settings.
+- Study: Plot assessment mark percentages by their actual dates and inspect course, assessment, date, and mark details on each point.
+
 ## Version 1.8 — November 25, 2026
 
 **Calendar Event Notes**

@@ -426,6 +426,14 @@ const escape = s => String(s).replace(/[&<>'"]/g, c => ({
   '"': '&quot;'
 } [c]));
 const siteUpdates = [{
+    version: '1.9',
+    date: 'December 13, 2026',
+    items: [
+      'Study: Start doodling to open a drawing-tools sidebar with pen, highlighter, eraser, and straight-line tools.',
+      'Study: Each drawing tool saves its own size and opacity preferences. Reset the selected tool to its suggested settings at any time.',
+      'Study: The assessment chart now plots individual marks by their actual dates, with course filters and assessment details on each point.'
+    ]
+  }, {
     version: '1.8',
     date: 'November 25, 2026',
     items: [
@@ -1467,11 +1475,46 @@ function getWeightCategory(type) {
 const studyChartColors = ['#a78bfa', '#60a5fa', '#34d399', '#fbbf24', '#f472b6', '#fb7185',
   '#22d3ee', '#c084fc', '#a3e635', '#f97316'
 ];
+const studyDrawingDefaults = {
+  pen: {
+    size: 4,
+    opacity: 100
+  },
+  highlighter: {
+    size: 10,
+    opacity: 30
+  },
+  eraser: {
+    size: 22,
+    opacity: 100
+  },
+  line: {
+    size: 4,
+    opacity: 100
+  }
+};
 let activeStudyCourse = '',
   studyGradesView = false,
   studyEditingAssessment = '',
   studySetupActive = false;
 const studyCourseKey = course => String(course || '').trim().toLocaleLowerCase();
+function getStudyDrawingSettings() {
+  let saved = {};
+  try {
+    saved = JSON.parse(get('studyDrawingSettings', '{}'));
+  } catch {
+    saved = {};
+  }
+  return Object.fromEntries(Object.entries(studyDrawingDefaults).map(([tool, defaults]) => {
+    const settings = saved?.[tool] || {},
+      size = Number(settings.size),
+      opacity = Number(settings.opacity);
+    return [tool, {
+      size: Number.isFinite(size) ? Math.max(1, Math.min(64, size)) : defaults.size,
+      opacity: Number.isFinite(opacity) ? Math.max(5, Math.min(100, opacity)) : defaults.opacity
+    }];
+  }));
+}
 const getStudyCourses = () => {
   try {
     const courses = JSON.parse(get('studyCourses', '[]'));
@@ -2219,7 +2262,7 @@ function renderStudyCoursePage() {
   const grade = formatGrade(courseGrade(activeStudyCourse));
   studyNotebookRange = null;
   $('studyCoursePage').innerHTML =
-    `<div class="study-page-heading"><div><p class="eyebrow">Your course space</p><h1>${escape(activeStudyCourse)}</h1><p class="study-intro">A focused home for your ${escape(activeStudyCourse)} study materials.</p></div><span class="pill">Estimated grade · ${grade}</span></div><section class="study-notes-panel glass-panel"><div class="study-notebook-toolbar"><div><p class="eyebrow">Subject notebook</p><h2>Notebook</h2></div><div class="study-notebook-page-controls"><button class="soft-btn" type="button" data-notebook-page="previous" ${activeStudyPageIndex===0?'disabled':''} aria-label="Previous notebook page">‹</button><span class="pill" aria-live="polite">Page ${activeStudyPageIndex+1} of ${pages.length}</span><button class="soft-btn" type="button" data-notebook-page="next" ${activeStudyPageIndex===pages.length-1?'disabled':''} aria-label="Next notebook page">›</button><button class="primary-btn" type="button" data-notebook-page="add">+ Add page</button></div></div><div class="study-notebook-page-title"><label for="studyNotebookTitle">Page title<input id="studyNotebookTitle" type="text" maxlength="100" value="${escape(page.title)}" aria-label="Edit notebook page title"></label><button class="soft-btn study-notebook-delete" type="button" data-notebook-page="delete" ${pages.length===1?'disabled':''}>Delete page</button></div><div class="study-notebook-edit-tools"><label for="studyCourseNotesInput">Notes</label><div class="study-notebook-insert-actions"><button class="secondary-btn" type="button" id="studyNotebookAddFile">Add file or image</button><input id="studyNotebookFiles" type="file" multiple hidden><label class="study-doodle-color">Ink<input id="studyDoodleColor" type="color" value="#5d648a" aria-label="Ink color"></label><label class="study-doodle-tool">Tool<select id="studyDoodleTool" aria-label="Drawing tool"><option value="pen">Pen</option><option value="highlighter">Highlighter</option><option value="eraser">Eraser</option><option value="line">Straight line</option></select></label><label class="study-doodle-setting">Pen size <output id="studyPenSizeValue" for="studyPenSize">4</output><input id="studyPenSize" type="range" min="1" max="40" value="4" aria-label="Pen and highlighter size"></label><label class="study-doodle-setting">Eraser size <output id="studyEraserSizeValue" for="studyEraserSize">22</output><input id="studyEraserSize" type="range" min="4" max="64" value="22" aria-label="Eraser size"></label><label class="study-doodle-setting">Opacity <output id="studyDoodleOpacityValue" for="studyDoodleOpacity">100%</output><input id="studyDoodleOpacity" type="range" min="5" max="100" value="100" aria-label="Pen, highlighter, or eraser opacity"></label><button class="secondary-btn" type="button" id="studyNotebookDoodleToggle" aria-pressed="false">✏️ Draw on note</button><button class="soft-btn" type="button" data-clear-doodle hidden>Clear doodles</button></div></div><div class="study-notebook-paper"><div id="studyCourseNotesInput" class="study-course-notes" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Course notes" data-course-key="${escape(courseKey)}" data-page-id="${escape(page.id)}">${studyNotebookInitialHtml(page)}</div><canvas class="study-doodle-canvas" id="studyDoodleCanvas" aria-label="Transparent doodle layer. Draw directly over the notes with a mouse, touch, or stylus."></canvas></div><p class="form-message" id="studyNotebookMessage" role="status"></p></section>`;
+    `<div class="study-page-heading"><div><p class="eyebrow">Your course space</p><h1>${escape(activeStudyCourse)}</h1><p class="study-intro">A focused home for your ${escape(activeStudyCourse)} study materials.</p></div><span class="pill">Estimated grade · ${grade}</span></div><section class="study-notes-panel glass-panel"><div class="study-notebook-toolbar"><div><p class="eyebrow">Subject notebook</p><h2>Notebook</h2></div><div class="study-notebook-page-controls"><button class="soft-btn" type="button" data-notebook-page="previous" ${activeStudyPageIndex===0?'disabled':''} aria-label="Previous notebook page">‹</button><span class="pill" aria-live="polite">Page ${activeStudyPageIndex+1} of ${pages.length}</span><button class="soft-btn" type="button" data-notebook-page="next" ${activeStudyPageIndex===pages.length-1?'disabled':''} aria-label="Next notebook page">›</button><button class="primary-btn" type="button" data-notebook-page="add">+ Add page</button></div></div><div class="study-notebook-page-title"><label for="studyNotebookTitle">Page title<input id="studyNotebookTitle" type="text" maxlength="100" value="${escape(page.title)}" aria-label="Edit notebook page title"></label><button class="soft-btn study-notebook-delete" type="button" data-notebook-page="delete" ${pages.length===1?'disabled':''}>Delete page</button></div><div class="study-notebook-edit-tools"><label for="studyCourseNotesInput">Notes</label><div class="study-notebook-insert-actions"><button class="secondary-btn" type="button" id="studyNotebookDoodleToggle" aria-pressed="false">✏️ Start doodling</button><button class="secondary-btn" type="button" id="studyNotebookAddFile">Add file or image</button><input id="studyNotebookFiles" type="file" multiple hidden><button class="soft-btn" type="button" data-clear-doodle hidden>Clear doodles</button></div></div><div class="study-notebook-workspace" id="studyNotebookWorkspace"><div class="study-notebook-paper"><div id="studyCourseNotesInput" class="study-course-notes" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Course notes" data-course-key="${escape(courseKey)}" data-page-id="${escape(page.id)}">${studyNotebookInitialHtml(page)}</div><canvas class="study-doodle-canvas" id="studyDoodleCanvas" aria-label="Transparent doodle layer. Draw directly over the notes with a mouse, touch, or stylus."></canvas></div><aside class="study-doodle-sidebar" id="studyDoodleSidebar" aria-label="Drawing tools" hidden><div class="study-doodle-sidebar-heading"><div><p class="eyebrow">Doodle tools</p><h3>Choose a tool</h3></div><button class="soft-btn" id="studyDoodleClose" type="button" aria-label="Finish doodling">Done</button></div><div class="study-doodle-tool-list" id="studyDoodleTools" role="toolbar" aria-label="Drawing tools"><button class="study-doodle-tool" type="button" data-doodle-tool="pen" aria-pressed="true"><span aria-hidden="true">✎</span>Pen</button><button class="study-doodle-tool" type="button" data-doodle-tool="highlighter" aria-pressed="false"><span aria-hidden="true">▰</span>Highlighter</button><button class="study-doodle-tool" type="button" data-doodle-tool="eraser" aria-pressed="false"><span aria-hidden="true">⌫</span>Eraser</button><button class="study-doodle-tool" type="button" data-doodle-tool="line" aria-pressed="false"><span aria-hidden="true">／</span>Straight line</button></div><section class="study-doodle-settings" aria-label="Selected tool settings"><h4 id="studyDoodleSelectedTool">Pen settings</h4><label class="study-doodle-color">Ink color<input id="studyDoodleColor" type="color" value="#5d648a" aria-label="Ink color"></label><label class="study-doodle-setting">Size <output id="studyDoodleSizeValue" for="studyDoodleSize">4 px</output><input id="studyDoodleSize" type="range" min="1" max="64" value="4" aria-label="Selected drawing tool size"></label><label class="study-doodle-setting">Opacity <output id="studyDoodleOpacityValue" for="studyDoodleOpacity">100%</output><input id="studyDoodleOpacity" type="range" min="5" max="100" value="100" aria-label="Selected drawing tool opacity"></label><p class="study-doodle-saved" id="studyDoodleSavedStatus" role="status">Changes save as your default.</p><button class="soft-btn study-doodle-reset" id="studyDoodleReset" type="button">Change back to suggested size &amp; opacity</button></section></aside></div><p class="form-message" id="studyNotebookMessage" role="status"></p></section>`;
   setupStudyDoodle();
   if (studyNotebookSaveError) setStudyNotebookMessage(
     'This change could not be saved. Remove a large attachment or free up browser storage and try again.'
@@ -2238,30 +2281,46 @@ function setupStudyDoodle() {
     courseKey = editor.dataset.courseKey,
     pageId = editor.dataset.pageId,
     context = canvas.getContext('2d'),
-    toolInput = $('studyDoodleTool'),
+    toolButtons = [...document.querySelectorAll('#studyDoodleTools [data-doodle-tool]')],
     colorInput = $('studyDoodleColor'),
-    opacityInput = $('studyDoodleOpacity');
+    sizeInput = $('studyDoodleSize'),
+    opacityInput = $('studyDoodleOpacity'),
+    drawingSettings = getStudyDrawingSettings();
   let drawing = false,
     startPoint = null,
     lastPoint = null,
     drawingOptions = null,
     lineSnapshot = null,
-    penColor = colorInput.value;
-  const opacityByTool = {
-    pen: 100,
-    highlighter: 30,
-    eraser: 100,
-    line: 100
+    penColor = colorInput.value,
+    activeTool = 'pen';
+  const updateToolSettings = () => {
+    const settings = drawingSettings[activeTool];
+    sizeInput.value = String(settings.size);
+    $('studyDoodleSizeValue').value = `${settings.size} px`;
+    opacityInput.value = String(settings.opacity);
+    $('studyDoodleOpacityValue').value = `${settings.opacity}%`;
+    $('studyDoodleSelectedTool').textContent =
+      `${activeTool === 'line' ? 'Straight line' : activeTool[0].toUpperCase() + activeTool.slice(1)} settings`;
+    toolButtons.forEach(button => button.setAttribute('aria-pressed', String(
+      button.dataset.doodleTool === activeTool
+    )));
   };
-  const updateOpacity = () => {
-    opacityInput.value = String(opacityByTool[toolInput.value]);
-    $('studyDoodleOpacityValue').value = `${opacityInput.value}%`;
+  const saveToolSettings = () => save('studyDrawingSettings', JSON.stringify(drawingSettings));
+  const setTool = nextTool => {
+    if (activeTool === 'highlighter' && nextTool !== 'highlighter') {
+      colorInput.value = penColor;
+    } else if (nextTool === 'highlighter' && activeTool !== 'highlighter') {
+      penColor = colorInput.value;
+      colorInput.value = '#ffe45c';
+    }
+    activeTool = nextTool;
+    updateToolSettings();
   };
   const selectedStyle = () => ({
-    tool: toolInput.value,
+    tool: activeTool,
     color: colorInput.value,
-    opacity: Number(opacityInput.value) / 100,
-    size: Number(toolInput.value === 'eraser' ? $('studyEraserSize').value : $('studyPenSize').value)
+    opacity: drawingSettings[activeTool].opacity / 100,
+    size: drawingSettings[activeTool].size
   });
   const paintLine = (from, to, style) => {
     context.save();
@@ -2315,32 +2374,32 @@ function setupStudyDoodle() {
       y: (event.clientY - bounds.top) * canvas.height / bounds.height
     };
   };
-  toolInput.onchange = event => {
-    const previousTool = event.target.dataset.previousTool || 'pen',
-      nextTool = toolInput.value;
-    if (previousTool === 'highlighter' && nextTool !== 'highlighter') {
-      colorInput.value = penColor;
-    } else if (nextTool === 'highlighter' && previousTool !== 'highlighter') {
-      penColor = colorInput.value;
-      colorInput.value = '#ffe45c';
-    }
-    event.target.dataset.previousTool = nextTool;
-    updateOpacity();
-  };
+  toolButtons.forEach(button => button.onclick = () => setTool(button.dataset.doodleTool));
   colorInput.oninput = () => {
-    if (toolInput.value !== 'highlighter') penColor = colorInput.value;
+    if (activeTool !== 'highlighter') penColor = colorInput.value;
   };
   opacityInput.oninput = () => {
-    opacityByTool[toolInput.value] = Number(opacityInput.value);
+    drawingSettings[activeTool].opacity = Number(opacityInput.value);
     $('studyDoodleOpacityValue').value = `${opacityInput.value}%`;
+    $('studyDoodleSavedStatus').textContent = 'Saved as your default.';
+    saveToolSettings();
   };
-  $('studyPenSize').oninput = event => {
-    $('studyPenSizeValue').value = event.target.value;
+  sizeInput.oninput = event => {
+    drawingSettings[activeTool].size = Number(event.target.value);
+    $('studyDoodleSizeValue').value = `${event.target.value} px`;
+    $('studyDoodleSavedStatus').textContent = 'Saved as your default.';
+    saveToolSettings();
   };
-  $('studyEraserSize').oninput = event => {
-    $('studyEraserSizeValue').value = event.target.value;
+  $('studyDoodleReset').onclick = () => {
+    drawingSettings[activeTool] = {
+      ...studyDrawingDefaults[activeTool]
+    };
+    updateToolSettings();
+    saveToolSettings();
+    $('studyDoodleSavedStatus').textContent =
+      `Suggested settings restored for ${activeTool === 'line' ? 'straight line' : activeTool}.`;
   };
-  updateOpacity();
+  updateToolSettings();
   canvas.onpointerdown = event => {
     drawing = true;
     canvas.setPointerCapture(event.pointerId);
@@ -2520,40 +2579,68 @@ function renderStudyChart() {
     course,
     marks: gradebook.assessments.filter(item => studyCourseKey(item.course) ===
       studyCourseKey(course)).sort((a, b) => String(a.date).localeCompare(String(b.date)) ||
-      Number(a.id) - Number(b.id))
+      Number(a.id) - Number(b.id)).map(mark => ({
+      ...mark,
+      dateTimestamp: Date.parse(`${mark.date}T00:00:00Z`)
+    })).filter(mark => Number.isFinite(mark.dateTimestamp))
   })).filter(item => item.marks.length);
   const svg = $('studyGradeChart'),
     left = 48,
     right = 738,
     top = 20,
     bottom = 260,
-    maxCount = Math.max(2, ...data.map(item => item.marks.length)),
-    plotWidth = right - left;
-  const y = value => bottom - (value / 100) * (bottom - top),
-    x = index => left + (index / (maxCount - 1)) * plotWidth;
+    plotWidth = right - left,
+    allMarks = data.flatMap(item => item.marks);
+  if (!allMarks.length) {
+    svg.innerHTML =
+      '<text x="380" y="160" text-anchor="middle" class="chart-axis-label">Add dated assessments to see your marks.</text>';
+  } else {
+    const minDate = Math.min(...allMarks.map(mark => mark.dateTimestamp)),
+      maxDate = Math.max(...allMarks.map(mark => mark.dateTimestamp)),
+      dateRange = maxDate - minDate,
+      y = value => bottom - (value / 100) * (bottom - top),
+      x = timestamp => dateRange ? left + ((timestamp - minDate) / dateRange) * plotWidth :
+        left + plotWidth / 2,
+      tickCount = minDate === maxDate ? 1 : 5,
+      ticks = Array.from({
+        length: tickCount
+      }, (_, index) => tickCount === 1 ? minDate : minDate + dateRange * index / (tickCount - 1)),
+      dateOptions = dateRange > 365 * 24 * 60 * 60 * 1000 ? {
+        month: 'short',
+        year: '2-digit',
+        timeZone: 'UTC'
+      } : {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC'
+      };
   let chart = `<text x="12" y="18" class="chart-axis-title">Mark %</text>`;
   for (let value = 0; value <= 100; value += 25) chart +=
     `<line x1="${left}" y1="${y(value)}" x2="${right}" y2="${y(value)}" class="chart-gridline"></line><text x="${left-9}" y="${y(value)+4}" text-anchor="end" class="chart-axis-label">${value}%</text>`;
   chart +=
     `<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" class="chart-axis"></line>`;
+  let previousTickLabel = '';
+  ticks.forEach(timestamp => {
+    const tickX = x(timestamp),
+      label = new Date(timestamp).toLocaleDateString(undefined, dateOptions);
+    if (label === previousTickLabel) return;
+    previousTickLabel = label;
+    chart +=
+      `<line x1="${tickX}" y1="${top}" x2="${tickX}" y2="${bottom}" class="chart-gridline"></line><text x="${tickX}" y="${bottom+22}" text-anchor="middle" class="chart-axis-label">${escape(label)}</text>`;
+  });
   data.forEach(item => {
     const color = studyChartColors[courses.findIndex(course => studyCourseKey(course) ===
       studyCourseKey(item.course)) % studyChartColors.length];
-    const points = item.marks.map((mark, index) => `${x(index)},${y(assessmentPercent(mark))}`)
-      .join(' ');
-    chart +=
-      `<polyline points="${points}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>`;
-    item.marks.forEach((mark, index) => {
+    item.marks.forEach(mark => {
       const percent = assessmentPercent(mark);
       chart +=
-        `<circle cx="${x(index)}" cy="${y(percent)}" r="5" fill="${color}"><title>${escape(item.course)} · ${escape(mark.name)} · ${percent.toFixed(1)}%</title></circle>`;
+        `<circle cx="${x(mark.dateTimestamp)}" cy="${y(percent)}" r="5" fill="${color}"><title>${escape(item.course)} · ${escape(mark.name)} · ${escape(mark.date)} · ${percent.toFixed(1)}%</title></circle>`;
     });
   });
-  for (let index = 0; index < maxCount; index++) chart +=
-    `<text x="${x(index)}" y="${bottom+22}" text-anchor="middle" class="chart-axis-label">${index+1}</text>`;
   chart +=
-    `<text x="${(left+right)/2}" y="312" text-anchor="middle" class="chart-axis-title">Assessment number (in date order)</text>`;
+    `<text x="${(left+right)/2}" y="312" text-anchor="middle" class="chart-axis-title">Assessment date</text>`;
   svg.innerHTML = chart;
+  }
   const gradeData = courses.map(course => courseGrade(course, gradebook)).filter(grade => grade !==
     null);
   $('overallGradeSummary').textContent = gradeData.length ?
@@ -2888,19 +2975,23 @@ function setupStudyEvents() {
       removeMedia = event.target.closest('[data-remove-note-media]'),
       clearDoodle = event.target.closest('[data-clear-doodle]'),
       addFile = event.target.closest('#studyNotebookAddFile'),
-      doodleToggle = event.target.closest('#studyNotebookDoodleToggle');
+      doodleToggle = event.target.closest('#studyNotebookDoodleToggle'),
+      doodleClose = event.target.closest('#studyDoodleClose');
     if (addFile) {
       captureStudyNotebookRange();
       $('studyNotebookFiles').click();
       return;
     }
-    if (doodleToggle) {
-      const paper = $('studyCourseNotesInput').parentElement,
-        drawing = !paper.classList.contains('is-doodling');
-      paper.classList.toggle('is-doodling', drawing);
+    if (doodleToggle || doodleClose) {
+      const workspace = $('studyNotebookWorkspace'),
+        drawing = doodleToggle && !workspace.classList.contains('is-doodling');
+      workspace.classList.toggle('is-doodling', drawing);
       $('studyCourseNotesInput').contentEditable = String(!drawing);
-      doodleToggle.setAttribute('aria-pressed', String(drawing));
-      doodleToggle.textContent = drawing ? 'Done drawing' : '✏️ Draw on note';
+      $('studyDoodleSidebar').hidden = !drawing;
+      if (doodleToggle) {
+        doodleToggle.setAttribute('aria-pressed', String(drawing));
+        doodleToggle.textContent = drawing ? 'Done doodling' : '✏️ Start doodling';
+      }
       $('studyCoursePage').querySelector('[data-clear-doodle]').hidden = !drawing;
       if (!drawing) saveStudyNotebookDoodle(studyCourseKey(activeStudyCourse),
         $('studyCourseNotesInput').dataset.pageId, $('studyDoodleCanvas'));

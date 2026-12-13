@@ -66,10 +66,10 @@ Each tool opens as a standalone screen within the app shell, rather than as a se
 - First-time setup starts with four searchable course fields; more rows can be added and custom course names can be entered.
 - Each selected course has its own horizontally navigable notebook, with pages users can add, rename, edit, delete, and navigate between. Existing course notes are kept on the first notebook page.
 - Notebook pages support rich-text notes and inline files or images. Image attachments can be moved within a note; file and image download links appear below each preview. A page allows up to 10 files, each no larger than 512 KB, with 1 MB total attachment data.
-- Doodles are drawn directly over the note on a separate transparent layer, not inserted as images. Tools include pen, translucent highlighter, adjustable eraser, and straight lines, with separate pen/eraser sizes and adjustable opacity. Notebook data is account-scoped and follows the app's local storage and optional cloud sync.
+- Doodles are drawn directly over the note on a separate transparent layer, not inserted as images. Starting doodling opens a tool sidebar for the pen, translucent highlighter, adjustable eraser, and straight lines. Each tool has independently configurable, account-saved size and opacity, with a reset to its suggested settings. Notebook data is account-scoped and follows the app's local storage and optional cloud sync.
 - The Grades subpage records exams/tests, quizzes, and assignments for any selected course. Assessment categories have configurable percentage weights, defaulting to equal weights.
 - Estimated grades average marks within each assessment category and use the configured weights for categories with marks.
-- Grade progress can be filtered by one, multiple, or all courses. Assessments can be edited or deleted from the history table.
+- Assessment marks can be plotted by actual date and filtered by one, multiple, or all courses. Assessments can be edited or deleted from the history table.
 - Restarting course selection requires confirmation and preserves existing grades and notes.
 
 ###Personal

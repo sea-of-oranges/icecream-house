@@ -2795,38 +2795,22 @@ body.parallax-off .parallax {
   cursor: pointer;
 }
 
-.study-doodle-tool,
 .study-doodle-setting {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   font-weight: 800;
 }
 
-.study-doodle-tool {
-  display: grid;
-  gap: 3px;
-}
-
-.study-doodle-tool select {
-  min-height: 34px;
-  padding: 5px 8px;
-  border: 1px solid var(--panel-border);
-  border-radius: 9px;
-  color: var(--text);
-  background: var(--input-bg);
-  font: inherit;
-}
-
 .study-doodle-setting {
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2px 5px;
+  gap: 5px 8px;
 }
 
 .study-doodle-setting input {
   grid-column: 1 / -1;
-  width: 88px;
+  width: 100%;
   margin: 0;
   accent-color: var(--accent);
 }
@@ -2843,6 +2827,105 @@ body.parallax-off .parallax {
   font-size: 0.83rem;
 }
 
+.study-notebook-workspace.is-doodling {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 260px);
+  align-items: start;
+  gap: 14px;
+}
+
+.study-doodle-sidebar {
+  position: sticky;
+  top: 16px;
+  display: grid;
+  gap: 16px;
+  max-height: min(72vh, 680px);
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgba(20, 20, 35, 0.12);
+}
+
+.study-doodle-sidebar-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.study-doodle-sidebar-heading .eyebrow {
+  margin: 0 0 3px;
+}
+
+.study-doodle-sidebar-heading h3,
+.study-doodle-settings h4 {
+  margin: 0;
+  color: var(--text);
+}
+
+.study-doodle-tool-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.study-doodle-tool-list .study-doodle-tool {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 66px;
+  padding: 9px 5px;
+  border: 1px solid var(--panel-border);
+  border-radius: 11px;
+  color: var(--text);
+  background: var(--control-bg);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.study-doodle-tool-list .study-doodle-tool span {
+  font-size: 1.15rem;
+}
+
+.study-doodle-tool-list .study-doodle-tool[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel));
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.study-doodle-settings {
+  display: grid;
+  gap: 13px;
+  padding-top: 13px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.study-doodle-settings h4 {
+  font-size: 0.95rem;
+}
+
+.study-doodle-settings .study-doodle-color {
+  justify-content: space-between;
+}
+
+.study-doodle-saved {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.study-doodle-reset {
+  width: 100%;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
 .study-doodle-canvas {
   position: absolute;
   z-index: 1;
@@ -2856,7 +2939,7 @@ body.parallax-off .parallax {
   pointer-events: none;
 }
 
-.study-notebook-paper.is-doodling .study-doodle-canvas {
+.study-notebook-workspace.is-doodling .study-doodle-canvas {
   cursor: crosshair;
   pointer-events: auto;
   touch-action: none;
@@ -4799,5 +4882,17 @@ body.parallax-off .parallax {
   .event-panel,
   .task-planner {
     padding: 10px;
+  }
+}
+
+@media (max-width: 720px) {
+  .study-notebook-workspace.is-doodling {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .study-doodle-sidebar {
+    position: static;
+    grid-row: 1;
+    max-height: none;
   }
 }
