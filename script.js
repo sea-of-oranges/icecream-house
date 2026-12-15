@@ -375,7 +375,7 @@ const categoryPalette = {
   },
   Health: {
     bg: 'rgba(34,197,94,0.18)',
-    color: '#22c55e'
+    color: '#3a7e53'
   },
   Lessons: {
     bg: 'rgba(250,226,142,0.28)',
@@ -395,11 +395,11 @@ const categoryPalette = {
   },
   Appointment: {
     bg: 'rgba(239,68,68,0.18)',
-    color: '#ef4444'
+    color: '#a1a7ff'
   },
   Holiday: {
     bg: 'rgba(139,92,246,0.18)',
-    color: '#8b5cf6'
+    color: '#a4d99a'
   },
   'PA Day': {
     bg: 'rgba(59,130,246,0.18)',
@@ -407,7 +407,7 @@ const categoryPalette = {
   },
   'School holiday': {
     bg: 'rgba(239,68,68,0.18)',
-    color: '#ef4444'
+    color: '#dd7373'
   },
   Secondary: {
     bg: 'rgba(16,185,129,0.18)',
