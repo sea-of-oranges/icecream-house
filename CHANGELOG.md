@@ -1,16 +1,10 @@
 # Changelog
 
-## Version 1.11 — December 14, 2026
-
-**Quick Note Notebook**
-- Quick Note now looks and feels like a little notebook, with lined pages and a page-turn animation.
-- Add pages to keep different thoughts together. Your old note stays on the first page.
-
 ## Version 1.10 — December 14, 2026
 
-**Task Priorities**
-- Put daily and weekly tasks in the order you want by dragging the handle. They slide smoothly into place.
-- Your task order is saved, and you can also use Alt+Up or Alt+Down to move tasks.
+**Task Priorities & Quick Note**
+- Drag a task's handle with your mouse to move it up or down in Daily Tasks or Weekly Due. Your order is saved.
+- Quick Note is now a little notebook with lined pages and a page-turn animation. Add pages, and keep your old note on the first page.
 
 ## Version 1.9 — December 13, 2026
 

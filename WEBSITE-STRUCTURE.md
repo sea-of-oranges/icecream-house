@@ -49,7 +49,7 @@ Theme colors appear above Songs and White noise; Background Studio and Personali
 - Event creation form, including repeat options
 - Daily tasks for the selected date
 - Weekly due tasks
-- Move daily and weekly tasks into the order you want by dragging their handles or using Alt+Up/Down; your order is saved
+- Move daily and weekly tasks into the order you want by dragging their handles with your mouse; your order is saved
 - Upcoming task list
 
 

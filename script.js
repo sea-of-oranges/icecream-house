@@ -426,16 +426,11 @@ const escape = s => String(s).replace(/[&<>'"]/g, c => ({
   '"': '&quot;'
 } [c]));
 const siteUpdates = [{
-    version: '1.11',
-    date: 'December 14, 2026',
-    items: [
-      'Quick Note is now a little notebook. Add pages and flip between them to keep your thoughts together.'
-    ]
-  }, {
     version: '1.10',
     date: 'December 14, 2026',
     items: [
-      'Put your daily and weekly tasks in the order you want by dragging the handle. Your task order is saved, and you can also move tasks with Alt+Up or Alt+Down.'
+      'Drag a task’s handle with your mouse to move it up or down in Daily Tasks or Weekly Due. Your order is saved.',
+      'Quick Note is now a little notebook. Add pages and flip between them to keep your thoughts together.'
     ]
   }, {
     version: '1.9',
