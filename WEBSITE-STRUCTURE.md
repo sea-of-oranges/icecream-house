@@ -49,6 +49,7 @@ Theme colors appear above Songs and White noise; Background Studio and Personali
 - Event creation form, including repeat options
 - Daily tasks for the selected date
 - Weekly due tasks
+- Move daily and weekly tasks into the order you want by dragging their handles or using Alt+Up/Down; your order is saved
 - Upcoming task list
 
 
@@ -57,7 +58,7 @@ Theme colors appear above Songs and White noise; Background Studio and Personali
 ### Tools
 
 - Pomodoro countdown timer
-- Quick Note
+- Quick Note notebook with lined pages, a page-turn animation, and saved pages; existing notes stay on the first page
 
 Each tool opens as a standalone screen within the app shell, rather than as a section below the workspace. Both screens provide a Back home control. Browser history also tracks workspace and tool navigation.
 
@@ -69,7 +70,7 @@ Each tool opens as a standalone screen within the app shell, rather than as a se
 - Doodles are drawn directly over the note on a separate transparent layer, not inserted as images. Starting doodling opens a tool sidebar for the pen, translucent highlighter, adjustable eraser, and straight lines. Each tool has independently configurable, account-saved size and opacity, with a reset to its suggested settings. Notebook data is account-scoped and follows the app's local storage and optional cloud sync.
 - The Grades subpage records exams/tests, quizzes, and assignments for any selected course. Assessment categories have configurable percentage weights, defaulting to equal weights.
 - Estimated grades average marks within each assessment category and use the configured weights for categories with marks.
-- Assessment marks can be plotted by actual date and filtered by one, multiple, or all courses. Assessments can be edited or deleted from the history table.
+- Assessment marks can be plotted by actual date with a per-course average line, and filtered by one, multiple, or all courses. Assessments can be edited or deleted from the history table.
 - Restarting course selection requires confirmation and preserves existing grades and notes.
 
 ###Personal

@@ -1,11 +1,24 @@
 # Changelog
 
+## Version 1.11 — December 14, 2026
+
+**Quick Note Notebook**
+- Quick Note now looks and feels like a little notebook, with lined pages and a page-turn animation.
+- Add pages to keep different thoughts together. Your old note stays on the first page.
+
+## Version 1.10 — December 14, 2026
+
+**Task Priorities**
+- Put daily and weekly tasks in the order you want by dragging the handle. They slide smoothly into place.
+- Your task order is saved, and you can also use Alt+Up or Alt+Down to move tasks.
+
 ## Version 1.9 — December 13, 2026
 
 **Study Drawing Tools & Grade Chart**
 - Study: Open a drawing-tools sidebar when starting doodling, with pen, highlighter, eraser, and straight-line tools.
 - Study: Save separate size and opacity preferences for each tool, or reset the selected tool to its suggested settings.
-- Study: Plot assessment mark percentages by their actual dates and inspect course, assessment, date, and mark details on each point.
+- Study: Plot assessment mark percentages by their actual dates, with a dashed average line for each selected course.
+- Study: Inspect course, assessment, date, and mark details on each plotted point.
 
 ## Version 1.8 — November 25, 2026
 

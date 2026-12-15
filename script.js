@@ -426,12 +426,24 @@ const escape = s => String(s).replace(/[&<>'"]/g, c => ({
   '"': '&quot;'
 } [c]));
 const siteUpdates = [{
+    version: '1.11',
+    date: 'December 14, 2026',
+    items: [
+      'Quick Note is now a little notebook. Add pages and flip between them to keep your thoughts together.'
+    ]
+  }, {
+    version: '1.10',
+    date: 'December 14, 2026',
+    items: [
+      'Put your daily and weekly tasks in the order you want by dragging the handle. Your task order is saved, and you can also move tasks with Alt+Up or Alt+Down.'
+    ]
+  }, {
     version: '1.9',
     date: 'December 13, 2026',
     items: [
       'Study: Start doodling to open a drawing-tools sidebar with pen, highlighter, eraser, and straight-line tools.',
       'Study: Each drawing tool saves its own size and opacity preferences. Reset the selected tool to its suggested settings at any time.',
-      'Study: The assessment chart now plots individual marks by their actual dates, with course filters and assessment details on each point.'
+      'Study: The assessment chart plots individual marks by their actual dates and shows a dashed average line for each selected course.'
     ]
   }, {
     version: '1.8',
@@ -1295,13 +1307,164 @@ function selectDate(date) {
 
 function renderTasks(group) {
   const storage = group === 'daily' ? `dailyTasks:${selectedDate}` : 'weeklyTasks',
-    tasks = group === 'daily' ? getDailyTaskItems(selectedDate) : JSON.parse(get(storage, '[]'));
-  const list = $(group === 'daily' ? 'dailyTaskList' : 'weeklyTaskList');
-  list.innerHTML = tasks.map(t =>
-    `<li><input type="checkbox" data-id="${t.id}" data-source="${t.source||'task'}" ${t.done?'checked':''}><span class="task-copy"><span class="${t.done?'done':''}">${escape(t.label)}</span>${t.time?`<small class="task-time">${escape(t.time)}</small>`:''}</span><button class="delete-task" data-delete="${t.id}" data-source="${t.source||'task'}" data-date="${selectedDate}">×</button></li>`
+    orderStorage = group === 'daily' ? `taskOrder:daily:${selectedDate}` : 'taskOrder:weekly',
+    tasks = group === 'daily' ? getDailyTaskItems(selectedDate) : JSON.parse(get(storage, '[]')),
+    list = $(group === 'daily' ? 'dailyTaskList' : 'weeklyTaskList');
+  list.dataset.taskGroup = group;
+  let savedOrder = [];
+  try {
+    const parsedOrder = JSON.parse(get(orderStorage, '[]'));
+    if (Array.isArray(parsedOrder)) savedOrder = parsedOrder.map(String);
+  } catch {
+    savedOrder = [];
+  }
+  const taskOrder = new Map(savedOrder.map((id, index) => [id, index]));
+  const orderedTasks = savedOrder.length ? tasks.map((task, index) => ({
+    task,
+    index,
+    order: taskOrder.get(String(task.id))
+  })).sort((a, b) => {
+    if (a.order === undefined) return b.order === undefined ? a.index - b.index : 1;
+    if (b.order === undefined) return -1;
+    return a.order - b.order;
+  }).map(entry => entry.task) : tasks;
+  list.innerHTML = orderedTasks.map((task, index) =>
+    `<li data-task-item="${escape(task.id)}"><input type="checkbox" data-id="${task.id}" data-source="${task.source||'task'}" ${task.done?'checked':''}><span class="task-copy"><span class="${task.done?'done':''}">${escape(task.label)}</span>${task.time?`<small class="task-time">${escape(task.time)}</small>`:''}</span><button class="task-priority-handle" type="button" data-task-handle aria-label="Reorder ${escape(task.label)}; current priority ${index+1}. Use Alt and the arrow keys to move." title="Drag to change priority">⠿</button><button class="delete-task" data-delete="${task.id}" data-source="${task.source||'task'}" data-date="${selectedDate}" aria-label="Delete ${escape(task.label)}">×</button></li>`
     ).join('');
   $(group === 'daily' ? 'dailyCount' : 'weeklyCount').textContent =
     `${tasks.filter(t=>!t.done).length} left`;
+}
+
+function saveTaskPriorityOrder(list) {
+  const key = list.dataset.taskGroup === 'daily' ?
+    `taskOrder:daily:${selectedDate}` : 'taskOrder:weekly';
+  save(key, JSON.stringify([...list.children].map(item => item.dataset.taskItem)));
+  [...list.querySelectorAll('[data-task-handle]')].forEach((handle, index) => {
+    const taskName = handle.closest('li').querySelector('.task-copy > span').textContent;
+    handle.setAttribute('aria-label',
+      `Reorder ${taskName}; current priority ${index+1}. Use Alt and the arrow keys to move.`);
+  });
+}
+
+function moveTaskRow(row, target, insertBefore) {
+  if (!row || !target || row === target || row.parentElement !== target.parentElement) return false;
+  const list = row.parentElement;
+  if ((insertBefore && row.nextElementSibling === target) || (!insertBefore &&
+      target.nextElementSibling === row)) return false;
+  list.insertBefore(row, insertBefore ? target : target.nextElementSibling);
+  return true;
+}
+
+function animateTaskRowMove(list, move) {
+  const positions = new Map([...list.children].map(item => [item, item.getBoundingClientRect().top]));
+  if (!move()) return false;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+  [...list.children].forEach(item => {
+    const previousTop = positions.get(item),
+      offset = previousTop - item.getBoundingClientRect().top;
+    if (!offset || typeof item.animate !== 'function') return;
+    item.animate([{
+      transform: `translateY(${offset}px)`
+    }, {
+      transform: 'translateY(0)'
+    }], {
+      duration: 420,
+      easing: 'cubic-bezier(0.22, 1.3, 0.36, 1)'
+    });
+  });
+  return true;
+}
+
+function createTaskDragGhost(row, event) {
+  const bounds = row.getBoundingClientRect(),
+    ghost = row.cloneNode(true);
+  ghost.classList.add('task-priority-ghost');
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.inert = true;
+  ghost.style.width = `${bounds.width}px`;
+  ghost.style.height = `${bounds.height}px`;
+  ghost.style.transform = `translate3d(${bounds.left}px, ${bounds.top}px, 0) scale(1.015)`;
+  document.body.append(ghost);
+  return {
+    element: ghost,
+    offsetX: event.clientX - bounds.left,
+    offsetY: event.clientY - bounds.top,
+    x: bounds.left,
+    y: bounds.top,
+    targetX: bounds.left,
+    targetY: bounds.top,
+    velocityX: 0,
+    velocityY: 0,
+    lastFrame: 0,
+    frameId: null,
+    active: true
+  };
+}
+
+function followTaskDragPointer(ghost, event) {
+  ghost.targetX = event.clientX - ghost.offsetX;
+  ghost.targetY = event.clientY - ghost.offsetY;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    ghost.x = ghost.targetX;
+    ghost.y = ghost.targetY;
+    ghost.velocityX = 0;
+    ghost.velocityY = 0;
+    ghost.element.style.transform = `translate3d(${ghost.x}px, ${ghost.y}px, 0) scale(1.015)`;
+  }
+}
+
+function animateTaskDragGhost(ghost) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (ghost.frameId) return;
+  const frame = timestamp => {
+    if (!ghost.element.isConnected) return;
+    const elapsed = ghost.lastFrame ? Math.min((timestamp - ghost.lastFrame) / 1000, 0.032) : 0;
+    ghost.lastFrame = timestamp;
+    const stiffness = 300,
+      damping = 32,
+      accelerationX = (ghost.targetX - ghost.x) * stiffness - ghost.velocityX * damping,
+      accelerationY = (ghost.targetY - ghost.y) * stiffness - ghost.velocityY * damping;
+    ghost.velocityX += accelerationX * elapsed;
+    ghost.velocityY += accelerationY * elapsed;
+    ghost.x += ghost.velocityX * elapsed;
+    ghost.y += ghost.velocityY * elapsed;
+    ghost.element.style.transform =
+      `translate3d(${ghost.x}px, ${ghost.y}px, 0) scale(1.015)`;
+    if (ghost.active || Math.abs(ghost.targetX - ghost.x) > 0.1 ||
+        Math.abs(ghost.targetY - ghost.y) > 0.1 ||
+        Math.abs(ghost.velocityX) > 0.5 || Math.abs(ghost.velocityY) > 0.5) {
+      ghost.frameId = requestAnimationFrame(frame);
+    } else {
+      ghost.frameId = null;
+    }
+  };
+  ghost.frameId = requestAnimationFrame(frame);
+}
+
+function settleTaskDragGhost(ghost, row, finish) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    ghost.active = false;
+    if (ghost.frameId) cancelAnimationFrame(ghost.frameId);
+    ghost.element.remove();
+    finish();
+    return;
+  }
+  const bounds = row.getBoundingClientRect();
+  ghost.active = false;
+  if (ghost.frameId) cancelAnimationFrame(ghost.frameId);
+  ghost.element.style.transition = 'transform 420ms cubic-bezier(0.22, 1.3, 0.36, 1)';
+  ghost.element.style.transform = `translate3d(${bounds.left}px, ${bounds.top}px, 0) scale(1)`;
+  let settled = false;
+  const cleanup = () => {
+    if (settled) return;
+    settled = true;
+    ghost.element.remove();
+    finish();
+  };
+  ghost.element.addEventListener('transitionend', event => {
+    if (event.propertyName === 'transform') cleanup();
+  });
+  setTimeout(cleanup, 480);
 }
 
 function addTask(group) {
@@ -2630,7 +2793,11 @@ function renderStudyChart() {
   });
   data.forEach(item => {
     const color = studyChartColors[courses.findIndex(course => studyCourseKey(course) ===
-      studyCourseKey(item.course)) % studyChartColors.length];
+      studyCourseKey(item.course)) % studyChartColors.length],
+      average = item.marks.reduce((sum, mark) => sum + assessmentPercent(mark), 0) /
+        item.marks.length;
+    chart +=
+      `<line x1="${left}" y1="${y(average)}" x2="${right}" y2="${y(average)}" stroke="${color}" stroke-width="2" stroke-dasharray="6 5" opacity="0.8"><title>${escape(item.course)} average assessment mark · ${average.toFixed(1)}%</title></line>`;
     item.marks.forEach(mark => {
       const percent = assessmentPercent(mark);
       chart +=
@@ -3716,6 +3883,105 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 let clockInterval = null;
+let quickNotePages = [''];
+let quickNotePageIndex = 0;
+let quickNotePageTurnActive = false;
+
+function renderQuickNotePage() {
+  $('quickNoteInput').value = quickNotePages[quickNotePageIndex] || '';
+  $('quickNotePageNumber').textContent = `Page ${quickNotePageIndex + 1}`;
+  $('quickNotePageCount').textContent = `Page ${quickNotePageIndex + 1} of ${quickNotePages.length}`;
+  $('previousNotePage').disabled = quickNotePageIndex === 0 || quickNotePageTurnActive;
+  $('nextNotePage').disabled = quickNotePageIndex === quickNotePages.length - 1 ||
+    quickNotePageTurnActive;
+  $('newNotePage').disabled = quickNotePageTurnActive;
+}
+
+function loadQuickNotePages() {
+  const savedPages = get('quickNotePages', '');
+  $('noteSavedStatus').textContent = 'Saved to your account';
+  if (savedPages) {
+    try {
+      const parsed = JSON.parse(savedPages);
+      if (Array.isArray(parsed) && parsed.every(page => typeof page === 'string')) {
+        quickNotePages = parsed.length ? parsed : [''];
+      } else {
+        quickNotePages = [get('quickNote')];
+        $('noteSavedStatus').textContent = 'Your earlier note is still here. Save it to start your notebook.';
+      }
+    } catch {
+      quickNotePages = [get('quickNote')];
+      $('noteSavedStatus').textContent = 'Your earlier note is still here. Save it to start your notebook.';
+    }
+  } else {
+    quickNotePages = [get('quickNote')];
+    if (quickNotePages[0]) save('quickNotePages', JSON.stringify(quickNotePages));
+  }
+  quickNotePageIndex = 0;
+  quickNotePageTurnActive = false;
+  renderQuickNotePage();
+}
+
+function saveQuickNotePage() {
+  quickNotePages[quickNotePageIndex] = $('quickNoteInput').value;
+  save('quickNotePages', JSON.stringify(quickNotePages));
+  save('quickNote', quickNotePages[quickNotePageIndex]);
+  $('noteSavedStatus').textContent = 'Saved just now';
+}
+
+function turnQuickNotePage(nextIndex, direction, addPage = false) {
+  if (quickNotePageTurnActive) return;
+  const currentPageIndex = quickNotePageIndex;
+  quickNotePages[currentPageIndex] = $('quickNoteInput').value;
+  if (addPage) quickNotePages.push('');
+  if (nextIndex < 0 || nextIndex >= quickNotePages.length) return;
+  save('quickNotePages', JSON.stringify(quickNotePages));
+  save('quickNote', quickNotePages[currentPageIndex]);
+
+  const sheet = $('quickNoteSheet'),
+    reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion) {
+    quickNotePageIndex = nextIndex;
+    renderQuickNotePage();
+    return;
+  }
+
+  const turningSheet = sheet.cloneNode(true);
+  turningSheet.removeAttribute('id');
+  turningSheet.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+  turningSheet.querySelector('textarea').value = quickNotePages[currentPageIndex];
+  turningSheet.setAttribute('aria-hidden', 'true');
+  turningSheet.inert = true;
+  turningSheet.classList.add('quick-note-turn-sheet', direction > 0 ?
+    'quick-note-turn-forward' : 'quick-note-turn-backward');
+  $('quickNoteBook').append(turningSheet);
+  quickNotePageIndex = nextIndex;
+  quickNotePageTurnActive = true;
+  renderQuickNotePage();
+
+  let finished = false;
+  let turnTimeout;
+  const finishTurn = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(turnTimeout);
+    turningSheet.remove();
+    quickNotePageTurnActive = false;
+    renderQuickNotePage();
+  };
+  turningSheet.addEventListener('animationend', event => {
+    if (event.target === turningSheet) finishTurn();
+  });
+  turnTimeout = setTimeout(finishTurn, 850);
+}
+
+function moveQuickNotePage(direction) {
+  turnQuickNotePage(quickNotePageIndex + direction, direction);
+}
+
+$('previousNotePage').onclick = () => moveQuickNotePage(-1);
+$('nextNotePage').onclick = () => moveQuickNotePage(1);
+$('newNotePage').onclick = () => turnQuickNotePage(quickNotePageIndex + 1, 1, true);
 
 function init() {
   renderSchool();
@@ -3731,7 +3997,7 @@ function init() {
   customClock = get('clockTime') || null;
   updateClock();
   if (!clockInterval) clockInterval = setInterval(updateClock, 1000);
-  $('quickNoteInput').value = get('quickNote');
+  loadQuickNotePages();
   $('backgroundUrl').value = get('background', '').startsWith('http') ? get('background') : '';
   applyCustomBackground(get('background'));
   root.dataset.accent = get('accent', 'purple');
@@ -3967,6 +4233,72 @@ document.querySelectorAll('.editable-task-list').forEach(list => list.onclick = 
     renderTasks(group);
     renderMonth();
   }
+});
+document.querySelectorAll('.editable-task-list').forEach(list => {
+  let draggedTask = null;
+  list.addEventListener('pointerdown', event => {
+    const handle = event.target.closest('[data-task-handle]');
+    if (!handle || event.button !== 0) return;
+    const row = handle.closest('li[data-task-item]');
+    if (!row) return;
+    event.preventDefault();
+    draggedTask = {
+      handle,
+      row,
+      pointerId: event.pointerId,
+      originalOrder: [...list.children].map(item => item.dataset.taskItem),
+      ghost: createTaskDragGhost(row, event)
+    };
+    animateTaskDragGhost(draggedTask.ghost);
+    handle.setPointerCapture(event.pointerId);
+    row.classList.add('is-priority-dragging');
+    list.classList.add('is-priority-reordering');
+  });
+  list.addEventListener('pointermove', event => {
+    if (!draggedTask || event.pointerId !== draggedTask.pointerId) return;
+    followTaskDragPointer(draggedTask.ghost, event);
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(
+      'li[data-task-item]');
+    if (!target || target.parentElement !== list || target === draggedTask.row) return;
+    const bounds = target.getBoundingClientRect();
+    animateTaskRowMove(list, () =>
+      moveTaskRow(draggedTask.row, target, event.clientY < bounds.top + bounds.height / 2));
+  });
+  const finishPriorityDrag = (event, cancelled = false) => {
+    if (!draggedTask || event.pointerId !== draggedTask.pointerId) return;
+    const {
+      handle,
+      row,
+      originalOrder
+    } = draggedTask;
+    if (cancelled) {
+      const positions = new Map(originalOrder.map((id, index) => [id, index]));
+      [...list.children].sort((a, b) => positions.get(a.dataset.taskItem) -
+        positions.get(b.dataset.taskItem)).forEach(item => list.append(item));
+    } else {
+      const nextOrder = [...list.children].map(item => item.dataset.taskItem);
+      if (nextOrder.some((id, index) => id !== originalOrder[index]))
+        saveTaskPriorityOrder(list);
+    }
+    settleTaskDragGhost(draggedTask.ghost, row, () =>
+      row.classList.remove('is-priority-dragging'));
+    list.classList.remove('is-priority-reordering');
+    draggedTask = null;
+    if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+  };
+  list.addEventListener('pointerup', event => finishPriorityDrag(event));
+  list.addEventListener('pointercancel', event => finishPriorityDrag(event, true));
+  list.addEventListener('keydown', event => {
+    const handle = event.target.closest('[data-task-handle]');
+    if (!handle || !event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    const row = handle.closest('li[data-task-item]'),
+      sibling = event.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
+    if (!animateTaskRowMove(list, () => moveTaskRow(row, sibling, event.key === 'ArrowUp')))
+      return;
+    event.preventDefault();
+    saveTaskPriorityOrder(list);
+    handle.focus();
+  });
 });
 document.querySelectorAll('.editable-task-list').forEach(list => list.addEventListener('click',
   event => {
@@ -4232,8 +4564,7 @@ document.querySelectorAll('.timer-preset').forEach(b => b.onclick = () => {
   $('timerDisplay').textContent = `${b.dataset.minutes}:00`;
 });
 $('saveNote').onclick = () => {
-  save('quickNote', $('quickNoteInput').value);
-  $('noteSavedStatus').textContent = 'Saved just now';
+  saveQuickNotePage();
 };
 
 function authMode(create) {
